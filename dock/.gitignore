@@ -1,0 +1,4 @@
+# 渲染用的中间文件，由 cad/udi1.py 和 cad/frames.py 生成
+build/
+__pycache__/
+.venv/

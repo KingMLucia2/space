@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>UDI-1 预览渲染</title>
+<!-- 预览渲染页：由 render.mjs 在无头 Chromium 里打开（站点根目录 = 仓库根目录），three.js 用 promo/node_modules 里的 -->
+<script type="importmap">{"imports":{"three":"/promo/node_modules/three/build/three.module.js","three/addons/":"/promo/node_modules/three/examples/jsm/"}}</script>
+<style>
+  html, body { margin: 0; padding: 0; background: #f3f1ed; overflow: hidden; font-family: "WenQuanYi Zen Hei", "Noto Sans CJK SC", sans-serif; }
+  #wrap { position: relative; }
+  canvas { display: block; }
+  #ov { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .lab { position: absolute; transform: translate(-50%, -50%); background: rgba(255,255,255,0.92); border: 1px solid #d6d2ca; border-radius: 6px;
+         padding: 4px 9px; font-size: 14px; line-height: 1.35; color: #24262a; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .lab small { display: block; font-size: 11.5px; color: #6c6f75; }
+  .title { position: absolute; font-size: 22px; font-weight: bold; color: #1d1f23; letter-spacing: 1px; }
+  .cap { position: absolute; font-size: 14px; color: #555960; }
+  .ptitle { position: absolute; font-size: 16px; font-weight: bold; color: #24262a; transform: translateX(-50%); white-space: nowrap; }
+  .psub { position: absolute; font-size: 13px; color: #61656b; transform: translateX(-50%); white-space: nowrap; text-align: center; line-height: 1.5; }
+  .brand { position: absolute; right: 24px; top: 26px; font-size: 12px; color: #9a9da3; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas><svg id="ov"></svg><div id="labs"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.autoClear = false;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const MAT = {  // 材质：白色外壳、黑色机构件、橙色传动件、钢件
+  housing: { color: '#e6e2da', rough: 0.42, clear: 0.45, cap: '#a9b8c8' },
+  top_plate: { color: '#e6e2da', rough: 0.42, clear: 0.45, cap: '#c2ccd7' },
+  passive_base: { color: '#e6e2da', rough: 0.42, clear: 0.45, cap: '#d9cdb7' },
+  passive_head: { color: '#2b2d31', rough: 0.45, clear: 0.2, cap: '#53575e' },
+  latch_bolt: { color: '#2b2d31', rough: 0.45, clear: 0.2, cap: '#3d4046' },
+  cam_ring: { color: '#f0661c', rough: 0.4, clear: 0.3, cap: '#cf5a1b' },
+  pinion: { color: '#f0661c', rough: 0.4, clear: 0.3, cap: '#cf5a1b' },
+  servo: { color: '#1b1c1f', rough: 0.55, clear: 0.1, cap: '#2c2e33' },
+  pin: { color: '#c8ccd2', rough: 0.25, metal: 1, cap: '#9ba1a9' },
+  spring: { color: '#c8ccd2', rough: 0.3, metal: 1, cap: '#9ba1a9' },
+  m6: { color: '#b9bec5', rough: 0.3, metal: 1, cap: '#9ba1a9' },
+};
+const loader = new STLLoader();
+const geoCache = new Map();
+async function geo(url) {
+  if (!geoCache.has(url)) geoCache.set(url, loader.loadAsync(url).then((g) => { g.computeVertexNormals(); return g; }));
+  return geoCache.get(url);
+}
+const manCache = new Map();
+async function manifest(dir) {
+  if (!manCache.has(dir)) manCache.set(dir, fetch(`/dock/${dir}/manifest.json`).then((r) => r.json()));
+  return manCache.get(dir);
+}
+
+// 剖切轮廓线：网格与剖切面的交线（世界坐标），只保留在可见剖面上的部分，略向相机方向偏移
+function sectionLines(g, o, clip, inter) {
+  const pos = g.attributes.position.array, out = [];
+  const P = clip.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant]);
+  const d = (k, x, y, z) => P[k][0] * x + P[k][1] * y + P[k][2] * z + P[k][3];
+  for (let k = 0; k < P.length; k++) {
+    for (let i = 0; i < pos.length; i += 9) {
+      const v = [0, 1, 2].map((j) => [pos[i + 3 * j] + o[0], pos[i + 3 * j + 1] + o[1], pos[i + 3 * j + 2] + o[2]]);
+      const s = v.map((p) => d(k, ...p));
+      const pts = [];
+      for (let a = 0; a < 3; a++) { const b = (a + 1) % 3; if ((s[a] < 0) !== (s[b] < 0)) { const t = s[a] / (s[a] - s[b]); pts.push(v[a].map((c, q) => c + (v[b][q] - c) * t)); } }
+      if (pts.length !== 2) continue;
+      if (P.length > 1) {
+        const mid = pts[0].map((c, q) => (c + pts[1][q]) / 2);
+        if (!P.every((_, j) => j === k || (inter ? d(j, ...mid) < 0 : d(j, ...mid) >= 0))) continue;
+      }
+      for (const p of pts) out.push(p[0] - P[k][0] * 0.08, p[1] - P[k][1] * 0.08, p[2] - P[k][2] * 0.08);
+    }
+  }
+  return out;
+}
+
+function planes(spec) {
+  return (spec.clip || []).map((p) => new THREE.Plane(new THREE.Vector3(...p.n).normalize(), p.c));
+}
+
+async function buildScene(spec) {
+  const scene = new THREE.Scene();
+  scene.environment = envTex;
+  scene.environmentIntensity = spec.env ?? 0.38;
+  const clip = planes(spec);
+  const box = new THREE.Box3();
+  for (const set of spec.sets) {
+    const man = await manifest(set.dir);
+    for (const [name, key] of Object.entries(man)) {
+      if (set.hide && set.hide.some((h) => name.startsWith(h))) continue;
+      if (set.only && !set.only.some((h) => name.startsWith(h))) continue;
+      const g = await geo(`/dock/${set.dir}/${name}.stl`);
+      const m = MAT[key];
+      const op = set.opacity && Object.entries(set.opacity).find(([k]) => name.startsWith(k));
+      const mat = new THREE.MeshPhysicalMaterial({ color: m.color, roughness: m.rough, metalness: m.metal || 0, clearcoat: m.clear || 0,
+        clearcoatRoughness: 0.35, clippingPlanes: clip, clipIntersection: !!spec.clipIntersection, side: THREE.FrontSide });
+      if (op) { mat.transparent = true; mat.opacity = op[1]; mat.depthWrite = false; }
+      const grp = new THREE.Group();
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.castShadow = !op; mesh.receiveShadow = true;
+      grp.add(mesh);
+      if (clip.length && !op) {
+        const cap = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: m.cap, side: THREE.BackSide, clippingPlanes: clip, clipIntersection: !!spec.clipIntersection }));
+        grp.add(cap);
+      }
+      if (spec.edges !== false) {
+        const eg = new THREE.EdgesGeometry(g, 32);
+        const lm = new THREE.LineBasicMaterial({ color: key === 'cam_ring' || key === 'pinion' ? '#7a2e08' : (m.metal ? '#555' : '#1b1c1f'),
+          transparent: true, opacity: op ? 0.12 : (m.color.startsWith('#e6') ? 0.38 : 0.45), clippingPlanes: clip, clipIntersection: !!spec.clipIntersection });
+        grp.add(new THREE.LineSegments(eg, lm));
+      }
+      const off = (set.explode && Object.entries(set.explode).find(([k]) => name.startsWith(k) && (k.length > 3 || name === k)));
+      const o = [...(set.offset || [0, 0, 0])];
+      if (off) { const v = typeof off[1] === 'function' ? off[1](name) : off[1]; o[0] += v[0]; o[1] += v[1]; o[2] += v[2]; }
+      grp.position.set(...o);
+      scene.add(grp);
+      if (clip.length && !op) {
+        const seg = sectionLines(g, o, clip, !!spec.clipIntersection);
+        if (seg.length) {
+          const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+          scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#1e2024', transparent: true, opacity: 0.9 })));
+        }
+      }
+      if (!op) box.expandByObject(mesh);
+    }
+  }
+  // 灯光：主光（投影）+ 补光 + 轮廓光
+  const hemi = new THREE.HemisphereLight('#ffffff', '#b9b2a6', 0.45);
+  hemi.position.set(0, 0, 1); scene.add(hemi);
+  const key = new THREE.DirectionalLight('#fff4e6', 2.9);
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  key.position.set(c.x + s * 0.55, c.y - s * 0.75, c.z + s * 1.3);
+  key.target.position.copy(c); scene.add(key.target);
+  key.castShadow = true; key.shadow.mapSize.set(4096, 4096);
+  const sc = key.shadow.camera; sc.left = sc.bottom = -s; sc.right = sc.top = s; sc.near = 1; sc.far = s * 5;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.6; key.shadow.radius = 4;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight('#e6eeff', 0.7); fill.position.set(c.x - s, c.y - s * 0.2, c.z + s * 0.4); scene.add(fill);
+  const rim = new THREE.DirectionalLight('#ffffff', 0.9); rim.position.set(c.x - s * 0.3, c.y + s, c.z + s * 0.6); scene.add(rim);
+  if (spec.ground !== false) {
+    const gz = spec.groundZ ?? box.min.z - 0.5;
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ opacity: 0.16 }));
+    gp.position.set(c.x, c.y, gz); gp.receiveShadow = true; scene.add(gp);
+  }
+  return scene;
+}
+
+function camera(spec, aspect) {
+  const cs = spec.cam;
+  let cam;
+  if (cs.type === 'ortho') {
+    const h = cs.height, w = h * aspect;
+    cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 5000);
+  } else {
+    cam = new THREE.PerspectiveCamera(cs.fov || 28, aspect, 5, 8000);
+  }
+  cam.up.set(...(cs.up || [0, 0, 1]));
+  cam.position.set(...cs.pos);
+  cam.lookAt(new THREE.Vector3(...cs.target));
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  return cam;
+}
+
+window.show = async (spec) => {
+  const W = spec.w || 1200, H = spec.h || 750;
+  renderer.setSize(W, H);
+  document.getElementById('ov').setAttribute('width', W); document.getElementById('ov').setAttribute('height', H);
+  document.body.style.background = spec.bg || '#f3f1ed';
+  renderer.setClearColor(spec.bg || '#f3f1ed', 1);
+  renderer.clear();
+  const labs = document.getElementById('labs'); labs.innerHTML = '';
+  const svg = document.getElementById('ov'); svg.innerHTML = '';
+  const panels = spec.panels || [Object.assign({ rect: [0, 0, W, H] }, spec)];
+  for (const p of panels) {
+    const [x, y, w, h] = p.rect;
+    const scene = await buildScene(p);
+    const cam = camera(p, w / h);
+    renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h); renderer.setScissorTest(true);
+    renderer.render(scene, cam);
+    for (const l of p.labels || []) {
+      const v = new THREE.Vector3(...l.at).project(cam);
+      const ax = x + (v.x + 1) / 2 * w, ay = y + (1 - v.y) / 2 * h;
+      const lx = ax + (l.d ? l.d[0] : 60), ly = ay + (l.d ? l.d[1] : -40);
+      svg.insertAdjacentHTML('beforeend', `<line x1="${ax}" y1="${ay}" x2="${lx}" y2="${ly}" stroke="#3a3d42" stroke-width="1.1"/><circle cx="${ax}" cy="${ay}" r="3.4" fill="#f0661c" stroke="#fff" stroke-width="1.2"/>`);
+      const d = document.createElement('div'); d.className = 'lab'; d.innerHTML = l.text; d.style.left = lx + 'px'; d.style.top = ly + 'px'; labs.appendChild(d);
+    }
+    if (p.ptitle) { const d = document.createElement('div'); d.className = 'ptitle'; d.textContent = p.ptitle; d.style.left = (x + w / 2) + 'px'; d.style.top = (y + (p.ptitleY ?? 14)) + 'px'; labs.appendChild(d); }
+    if (p.psub) { const d = document.createElement('div'); d.className = 'psub'; d.innerHTML = p.psub; d.style.left = (x + w / 2) + 'px'; d.style.top = (y + h - (p.psubY ?? 52)) + 'px'; labs.appendChild(d); }
+    if (spec.panels && p !== panels[panels.length - 1]) svg.insertAdjacentHTML('beforeend', `<line x1="${x + w}" y1="${y + 6}" x2="${x + w}" y2="${y + h - 8}" stroke="#cfcac1" stroke-width="1"/>`);
+  }
+  renderer.setScissorTest(false);
+  if (spec.title) { const d = document.createElement('div'); d.className = 'title'; d.textContent = spec.title; d.style.left = '28px'; d.style.top = '20px'; labs.appendChild(d); }
+  if (spec.caption) { const d = document.createElement('div'); d.className = 'cap'; d.innerHTML = spec.caption; d.style.left = '29px'; d.style.top = '56px'; labs.appendChild(d); }
+  const b = document.createElement('div'); b.className = 'brand'; b.textContent = '六合 · 通用对接接口 UDI-1 原型'; labs.appendChild(b);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return true;
+};
+window.ready = true;
+</script>
+</body>
+</html>

@@ -558,11 +558,11 @@ def figure_printer(path, plates, pr, gap, proj):
     tx = 0.715
     fig.text(tx, 0.835, '拓竹工作室里这样设置', fontsize=13, color=INK, ha='left', va='top', weight='bold')
     steps = [
-        ('1', '打开 3MF，提示“不是来自 Bambu Lab，只加载几何\n数据和颜色数据”，点确定。文件里的分零件\n设置读不进来，按下面手动设。'),
+        ('1', '在电脑上用拓竹工作室打开 3MF（它是模型文件，\n打印机不能直接读）。提示“不是来自 Bambu Lab，\n只加载几何数据和颜色数据”，点确定。'),
         ('2', '打印机 Bambu Lab X1 Carbon 0.4 nozzle\n耗材 PETG（例如 Bambu PETG Basic）\n工艺 0.20mm Standard @BBL X1C\n打印板 纹理 PEI（光面 PEI 要先涂胶）'),
         ('3', '工艺 → 全局：墙层数 5，顶部壳体层数 6，\n底部壳体层数 6；稀疏填充密度按左边\n每盘的全局填充，40% 时图案选“螺旋体”；\n其他 → Brim类型 选“无brim”。'),
         ('4', '第 2 盘：点选被动端底板（最大的圆盘），\n工艺切到“对象”，稀疏填充密度 40%，\n稀疏填充图案“螺旋体”。'),
-        ('5', '不加支撑。切片单盘 → 打印单盘。'),
+        ('5', '不加支撑。点“切片单盘”，再点“打印单盘”发给\n打印机；用 microSD 卡的话，点它旁边的小箭头\n选“导出单盘切片文件”，把存下的 .gcode.3mf\n拷进卡里，在打印机屏幕上选它打印。'),
     ]
     y = 0.785
     for num_, body in steps:

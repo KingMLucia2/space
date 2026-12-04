@@ -2,3 +2,4 @@
 cadquery==2.8.0
 shapely>=2.0
 matplotlib>=3.8
+trimesh>=4.0   # plate.py 读写网格

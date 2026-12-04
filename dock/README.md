@@ -177,6 +177,9 @@ UDI-1（Universal Docking Interface）用来连接无人机和六足机器人，
 | M4 热熔螺母 | 4 | 长约 8 mm，配 Ø5.6 孔（顶板上面，接无人机） |
 | M4 螺丝 | 4 | 长度按无人机安装板厚度 |
 | 微动开关（可选） | 1 | D2F-01L 类，装在顶板中间的槽里，检测蘑菇头是否到位 |
+| 降压模块（UBEC） | 1 | 给舵机供电。输入接无人机主电池，输入电压范围按电池选（6S 或 12S）；输出 6.0 V，持续电流 ≥ 5 A。DS3218 最高 6.8 V，不要用 7.4 V 档 |
+| 电解电容 | 1 | 470–1000 µF / 16 V，低内阻，并在舵机电源两端 |
+| 舵机延长线 | 1 | 长度按机腹到降压模块和飞控的距离 |
 | PTFE 润滑脂 | 少量 | 锁舌、楔面、凸轮槽、齿轮 |
 
 **六足机器人端**
@@ -209,6 +212,26 @@ UDI-1（Universal Docking Interface）用来连接无人机和六足机器人，
 1. M6 螺母放进底板底面的六角槽。
 2. 蘑菇头放到立柱顶上，M6 × 65 加平垫从上往下穿过蘑菇头和立柱，拧进螺母，拧紧 1.0–1.2 N·m（小内六角扳手拧到“紧”，再加约 1/8 圈），24 小时后复紧一次。
 3. 底板用 4 颗 M4 装到六足机器人顶部。
+
+**供电与接线**
+
+六足机器人端是被动端，不需要任何电源。舵机装在无人机端，电也从无人机来：
+
+| 线 | 接到哪里 |
+| --- | --- |
+| 舵机电源（红 +、黑/棕 −） | 降压模块的 6.0 V 输出；降压模块的输入接无人机主电池（电源分配板） |
+| 舵机信号（黄/白） | 飞控一个空闲的 PWM 输出口 |
+| 地线 | 降压模块负极和飞控共地，否则信号不认 |
+| 到位开关（可选） | 飞控一个数字输入口；开关只是一个触点，不用单独供电 |
+
+- **不要从飞控取电。** Pixhawk 这类飞控的舵机排针本身不供电，飞控自己的 5 V 电源也带不动这个舵机。同类 20 kg 舵机堵转时电流约 1.6–2.5 A，会把电压拉低，飞控可能因此重启。所以舵机电源走独立的降压模块，飞控只接信号线和地线。
+- **电压选 6.0 V。** DS3218 的工作电压是 4.8–6.8 V。6.0 V 时扭矩约 20 kg·cm；5 V 时约 19 kg·cm 也能用，但干摩擦带载解锁要 19.3 kg·cm（第 6 节），没有余量。
+- **在舵机电源两端并一个 470–1000 µF 电容**，吸收舵机启动和堵转时的电流冲击。
+- **耗电可以忽略。** 每次锁定或解锁约 1 秒，按 2.5 A、6 V 算约 15 J，相对于无人机主电池不到十万分之一。
+- **开机默认锁定。** 在飞控里把这个输出口的默认值设成锁定的 PWM，开机时就不会自己松开。锁定以后舵机保持通电，一直输出锁定指令。
+- **断电也不会掉。** 舵机断电时，锁定状态靠凸轮环的同心圆弧机械保持（试验计划第 8 项验证）。就绪状态只靠弹簧，所以不能在就绪状态下带着六足机器人起飞。
+- **防误操作。** 只允许在落地、六足机器人站稳以后转到“打开”，飞行中屏蔽这个指令。
+- **控制方式。** 最简单的是遥控器用一个三段开关直通到这个输出口，三个档位对应锁定、就绪、打开。做自主对接时改由飞控或机载电脑发指令。ArduPilot 自带的“抓手”（Gripper）功能只有“抓取”和“释放”两个位置，就绪位要另外处理。这部分等确定飞控和控制方式（遥控、半自主还是全自主）后再细化。
 
 ## 10 试验计划
 
@@ -308,6 +331,13 @@ node render.mjs         # 图 1–6；需要 promo/ 下 npm install 过的 three
 - DJI Payload SDK 云台接口与载荷开发标准：https://developer.dji.com/doc/payload-sdk-tutorial/en/quick-start/drone-port.html 、https://developer.dji.com/doc/payload-sdk-tutorial/en/model-instruction/payload-develop-criterion.html
 - DJI PSDK 快拆支架（双滑轨推入锁定、一键解锁）：https://store.dji.com/product/psdk-mounting-bracket
 - Lowering Barriers to Entry for Fully-Integrated Custom Payloads on a DJI Matrice：https://arxiv.org/abs/2405.06176
+
+舵机供电与控制
+
+- ArduPilot：Powering the Pixhawk（飞控不给舵机排针供电）：https://ardupilot.org/copter/docs/common-powering-the-pixhawk.html
+- PX4：PWM Servos and ESCs（舵机排针要外接降压模块供电）：https://docs.px4.io/v1.14/en/peripherals/pwm_escs_and_servo.html
+- ArduPilot：Servo Gripper（抓手功能的 PWM 设置）：https://ardupilot.org/copter/docs/common-gripper-servo.html
+- DS3218 参数（第三方商品页，4.8–6.8 V，19 / 21.5 kg·cm）：https://rcdrone.top/products/dsservo-ds3218-digital-servo
 
 定位、材料、电气触点
 

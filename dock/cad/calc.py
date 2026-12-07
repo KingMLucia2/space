@@ -64,22 +64,29 @@ def main():
     c_len = head_r - seat                       # 楔面径向接触长度
     lever = bore - (seat + head_r) / 2          # 接触中心到喉部壁的悬臂
     b, h = P['bolt_w'], P['bolt_h']
-    out('楔面接触', f'{c_len:g} × {b:g} mm', f'鼻尖 {seat:g} ~ 蘑菇头边缘 {head_r:g}')
+    k = P['roof_flat'] + P['roof_y'] - P['clr'] * math.sqrt(2) - P['bolt_z0']     # 锁舌顶边 45° 倒角面：z = k − |y|（锁舌局部坐标）
+    z_cone = lambda r: udi1.Z_TIP + (r - seat) * T15 - P['bolt_z0']               # 半径 r 处楔面高度
+    ws = [min(b, 2 * (k - z_cone(seat + c_len * i / 50))) for i in range(51)]
+    b_eff = sum(ws) / len(ws)
+    out('楔面接触', f'{c_len:g} × {b_eff:.1f} mm', f'鼻尖 {seat:g} ~ 蘑菇头边缘 {head_r:g}；宽度是扣掉顶边倒角后的平均值（{min(ws):.1f}~{max(ws):.1f}）')
     out('悬臂弯曲应力', f'{V * lever / (b * h * h / 6):.1f} MPa', f'悬臂 {lever:g} mm，截面 {b:g}×{h:g}')
     out('剪应力', f'{1.5 * V / (b * h):.1f} MPa', '')
-    out('楔面挤压', f'{V / C15 / (c_len * b):.1f} MPa', 'PETG 层内强度约 40–50 MPa，层间约 20–30 MPa')
+    out('楔面挤压', f'{V / C15 / (c_len * b_eff):.1f} MPa', 'PETG 层内强度约 40–50 MPa，层间约 20–30 MPa')
 
     print('== 3 拨销与凸轮环（锁定工位） ==')
-    a_pin = (P['ring_z0'] + (P['bolt_z0'] + P['bolt_h'] - P['pin_hole_depth'] + P['pin_len'])) / 2 - (P['bolt_z0'] + P['bolt_h'])
+    pin_bot = P['bolt_z0'] + P['bolt_h'] - P['pin_hole_depth']            # 销压到盲孔底
+    eng_top = min(P['ring_z1'], pin_bot + P['pin_len'] - P['pin_dome'])    # 圆头以下的圆柱段才和凸轮槽壁接触
+    Lr = eng_top - P['ring_z0']
+    a_pin = (P['ring_z0'] + eng_top) / 2 - (P['bolt_z0'] + P['bolt_h'])    # 槽壁合力作用点到锁舌顶面
     d, Ls = P['pin_d'], P['pin_hole_depth']
     for mu in (0.0,) + A['mu']:
         Fr = max(0.0, wedge_push(V, mu))
         tag = f'μ={mu:g}' + ('（无摩擦，最坏）' if mu == 0 else '')
         out(f'楔面外推力 {tag}', f'{Fr:.0f} N', '由凸轮环锁定段（同心圆弧）挡住' if Fr > 0 else '楔面自锁，不外推')
         if mu == 0.0:
-            out('拨销弯曲应力（钢 Ø3）', f'{Fr * a_pin / (math.pi * d ** 3 / 32):.0f} MPa', f'力臂 {a_pin:.1f} mm；淬火定位销屈服 >1000 MPa')
-            out('销孔边缘挤压（PETG）', f'{Fr / (d * Ls) * (4 + 6 * a_pin / Ls):.0f} MPa', f'贯穿销孔深 {Ls:g} mm；全机最高的塑料应力，拉力试验重点看这里')
-            out('凸轮槽壁挤压', f'{Fr / (d * 4.0):.1f} MPa', '销与环啮合高度 4 mm')
+            out('拨销弯曲应力（304 Ø3）', f'{Fr * a_pin / (math.pi * d ** 3 / 32):.0f} MPa', f'力臂 {a_pin:.2f} mm；304 不锈钢屈服 ≥ 205 MPa（退火态下限）')
+            out('销孔边缘挤压（PETG）', f'{Fr / (d * Ls) * (4 + 6 * a_pin / Ls):.0f} MPa', f'盲孔深 {Ls:g} mm；全机最高的塑料应力，拉力试验重点看这里')
+            out('凸轮槽壁挤压', f'{Fr / (d * Lr):.1f} MPa', f'圆头以下与环接触 {Lr:.1f} mm')
     out('楔角 vs 摩擦角', f'tan15° = {T15:.3f}', 'μ 低于此值时载荷会把锁舌往外推，所以必须有凸轮锁定段')
 
     print('== 4 蘑菇头与 M6 螺栓 ==')

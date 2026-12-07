@@ -28,7 +28,9 @@ P = {
     'flange_r': 64.0, 'skirt_t': 3.0,  # 上部法兰与围挡（把凸轮环罩住）
     # 锁舌（3 个，120° 均布）
     'bolt_w': 12.0, 'bolt_h': 10.0, 'bolt_len': 30.0,
-    'bolt_z0': 42.3,      # 锁舌底面高度（滑槽 42.0~52.6，上下各 0.3 间隙）
+    'bolt_z0': 42.3,      # 锁舌底面高度（滑槽底 42.0，留 0.3 间隙）
+    # 滑槽顶做成 45° 斜顶（免支撑打印）：两侧竖壁到 51.0，再 45° 斜上到 55.0，中间 4.5 mm 宽的平顶；锁舌上面两条长边配 45° 倒角
+    'roof_flat': 55.0, 'roof_y': 2.25,
     'wedge': 15.0,        # 锁舌顶面 / 蘑菇头下表面的锥角（°）：小于摩擦角 → 受拉不会把锁舌推回；锁舌前进时把蘑菇头往上提 → 预紧
     'bevel': 4.0,         # 鼻端下方 45° 倒角（捕获时被蘑菇头顶开）
     'nose_ext': 11.5,     # 鼻尖半径：全伸出（无蘑菇头时）
@@ -36,7 +38,9 @@ P = {
     'nose_lockmax': 14.0, #           锁定时允许的最大值（吸收打印误差：蘑菇头高度容差 −0.40 / +0.27 mm）
     'nose_ret': 19.5,     #           全缩回（让开蘑菇头）
     'pin_s': 17.0,        # 拨销离鼻尖的距离
-    'pin_d': 3.0, 'pin_hole_depth': 10.0, 'pin_len': 18.0,
+    # 拨销：304 不锈钢圆头圆柱销 M3×18（Ø3，总长 18，一头半球圆头）。锁舌上是 9 mm 深的盲孔（底留 1 mm），
+    # 销压到底时圆头顶正好和凸轮环上表面齐平。锁舌侧放打印时这个孔是横的，所以做成 Ø3.2 水滴形孔（尖朝上，不塌顶）
+    'pin_d': 3.0, 'pin_hole_d': 3.2, 'pin_hole_depth': 9.0, 'pin_len': 18.0, 'pin_dome': 1.5,
     'spring_d': 7.0, 'spring_depth': 10.0,
     'clr': 0.25,          # 滑动配合单边间隙
     # 被动端
@@ -54,13 +58,24 @@ P = {
     # 顶板（接无人机）
     'top_z0': 61.6, 'top_t': 10.0, 'top_r': 66.0, 'pocket_z': 68.4,
     'boss_r': 58.0, 'boss_az': (0, 120, 180, 240, 300),
-    # 舵机（MG996R / DS3218 等标准舵机）：机身 40.5×20，输出轴离一端 10；安装耳下表面到机壳底 26.9、到机壳顶 11.5
-    'servo_len': 40.5, 'servo_w': 20.0, 'servo_axis_off': 10.0,
-    'servo_below_ear': 26.9, 'servo_above_ear': 11.5, 'servo_spline': 4.0,
-    'servo_ear_len': 7.0, 'servo_ear_t': 2.5, 'servo_hole_dx': 49.5, 'servo_hole_dy': 10.0,
-    'horn_d': 25.0, 'horn_t': 2.0,                     # 圆盘舵盘
+    # 舵机：DSSERVO RDS3218 双轴（用户的实物，图纸和厂家 STEP 一致）：机身 39.82×20.09×40，没有安装耳；
+    # 输出轴离一端 10；机壳上下两端各有 Ø13×1.5 凸台；输出花键顶高出机壳顶 5.4；后轴 Ø6 伸出下凸台 4.2；
+    # 出线护套在输出轴那一端的端面，宽 8.8、高 3.8、离机壳底 6.8~10.6；线从端面弯过来最少要 8 mm（用户实测）
+    'servo_len': 40.0, 'servo_w': 20.1, 'servo_h': 40.0, 'servo_axis_off': 10.0,
+    'servo_boss_d': 13.0, 'servo_boss_h': 1.5, 'servo_spline': 5.4, 'servo_rear': 4.2, 'servo_rear_d': 6.0,
+    'grommet': (8.8, 3.8, 3.0, 8.7),      # 出线护套：宽、高、伸出端面长度、中心离机壳底
+    'cable_bend': 8.0, 'cable_w': 4.0, 'cable_t': 1.4,   # 三芯扁线
+    'cable_bay': 10.5,                    # 出线弯折区长度（离端面）：用户实测线弯到最短要 8，再留 2.5 给线拧转
+    'cable_floor': 2.0,                   # 弯折区和走线缝的底面在护套下沿以下 2 mm（不挖到舱底，免得削薄喇叭壁）
+    'servo_clr': 0.3,                     # 舵机舱单边间隙
+    'cable_gap': 2.6,                     # 舵机内侧（朝喇叭中心）的走线缝宽
+    'cable_rise': (20.0, 24.0),           # 线在这一段竖直往上，从顶板走线孔出去（离输出轴 > 21，避开小齿轮）
+    'cable_hole': (11.0, 6.0),            # 顶板走线孔（舵机坐标系 x 向 × y 向）：舵机插头约 8 × 3–4，留够余量
+    # 舵盘：Ø20 金属圆盘，4×M3 螺纹孔在 Ø14 圆上（用户实测）；盘厚 2、轮毂 Ø9×2.8、中心隔板厚 1（按厂家 STEP）
+    'horn_d': 20.0, 'horn_t': 2.0, 'horn_hub_d': 9.0, 'horn_hub_h': 2.8, 'horn_web': 1.0, 'horn_pcd': 14.0,
     'pinion_z0': 54.3, 'pinion_t': 6.5, 'horn_recess': 2.6,
-    'pod_x': (-21.6, 44.0), 'pod_y': 13.0,             # 舵机舱外形（舵机坐标系）
+    'pod_x': (-23.0, 33.0), 'pod_y': (-15.5, 13.0),    # 舵机舱外形（舵机坐标系）
+    'hold_down': (22.0, 29.5, -7.0, 9.0),               # 顶板下的压柱（舵机坐标系 x0, x1, y0, y1），压住舵机顶面
 }
 TAN = math.tan(math.radians(P['wedge']))
 BOLT_AZ = (0.0, 120.0, 240.0)
@@ -68,12 +83,15 @@ P['ring_z1'] = P['ring_z0'] + P['ring_t']
 P['gear_rp'] = P['gear_m'] * P['gear_Nr'] / 2
 P['pin_rp'] = P['gear_m'] * P['gear_Np'] / 2
 P['servo_r'] = P['gear_rp'] + P['pin_rp']          # 舵机轴到中心 = 齿轮中心距 66
-# 舵机高度链：小齿轮底面 → 舵盘顶面 → 花键端 → 机壳顶 → 安装耳 → 机壳底
+# 舵机高度链：小齿轮底面 → 舵盘顶面（= 小齿轮凹槽底）→ 花键顶（顶在舵盘中心隔板下）→ 机壳顶 → 机壳底（坐在舵机舱底上）
 HORN_TOP = P['pinion_z0'] + P['horn_recess']
-SPLINE_END = HORN_TOP - 0.5
+SPLINE_END = HORN_TOP - P['horn_web']
 CASE_TOP = SPLINE_END - P['servo_spline']
-SHELF = CASE_TOP - P['servo_above_ear']             # 安装耳下表面 = 舵机舱托架顶面
-CASE_BOT = SHELF - P['servo_below_ear']
+CASE_BOT = CASE_TOP - P['servo_h']
+HORN_BOT = HORN_TOP - P['horn_t'] - P['horn_hub_h']
+REAR_END = CASE_BOT - P['servo_boss_h'] - P['servo_rear']   # 后轴下端
+GROMMET_Z = CASE_BOT + P['grommet'][3]                       # 出线护套中心高度
+GAP_Y = -(P['servo_w'] / 2 + P['servo_clr']) - P['cable_gap']  # 走线缝内壁（舵机坐标系 y）
 # 蘑菇头下表面（与锁舌顶面同一个锥面）：z_h(r) = Z_H0 + r·tan(锥角)；名义贴合时锁舌鼻尖在 nose_seat
 Z_TIP = P['bolt_z0'] + P['bolt_h'] - 6.0 * TAN     # 鼻尖处锁舌顶面高度（楔面径向长 6）
 Z_H0 = Z_TIP - P['nose_seat'] * TAN
@@ -159,10 +177,10 @@ def servo_box(x0, x1, y0, y1, z0, z1):
 
 
 def pod_outline():
-    """舵机舱外形：舵机 + 小齿轮外加壁厚，和壳体外壁取凸包，圆滑并入壳体"""
+    """舵机舱外形：舵机 + 出线弯折区 + 走线缝 + 小齿轮外加壁厚，和壳体外壁取凸包，圆滑并入壳体"""
     o, _, _ = servo_frame()
-    (x0, x1), y = P['pod_x'], P['pod_y']
-    pts = [servo_xy(x, yy) for x in (x0, x1) for yy in (-y, y)]
+    (x0, x1), (y0, y1) = P['pod_x'], P['pod_y']
+    pts = [servo_xy(x, yy) for x in (x0, x1) for yy in (y0, y1)]
     pts += [(o[0] + 23.4 * math.cos(2 * math.pi * i / 48), o[1] + 23.4 * math.sin(2 * math.pi * i / 48)) for i in range(48)]
     angs = [math.degrees(math.atan2(p[1], p[0])) for p in pts]
     a0, a1 = min(angs) - 3, max(angs) + 3
@@ -177,8 +195,11 @@ def key_solid(az, grow=0.0, flare=0.0, r_in=None, r_out=None, h=None):
     h = P['key_h'] if h is None else h
     r0 = P['key_r'][0] if r_in is None else r_in
     r1 = P['key_r'][1] if r_out is None else r_out
-    if flare > 0:
-        sec = [(-hw - flare, -1), (hw + flare, -1), (hw + flare, 0), (hw, flare), (hw, h), (-hw, h), (-hw, flare), (-hw - flare, 0)]
+    if flare > 0:   # 喇叭口缺口：顶部照防转键的 45° 尖顶往外让 grow，打印时缺口顶不用搭桥
+        zr = P['key_h'] - 3 + grow * (math.sqrt(2) - 1)
+        rt = 1 + grow * (math.sqrt(2) - 1)
+        sec = [(-hw - flare, -1), (hw + flare, -1), (hw + flare, 0), (hw, flare), (hw, zr), (rt, h), (-rt, h), (-hw, zr),
+               (-hw, flare), (-hw - flare, 0)]
     else:
         sec = [(-hw, -1), (hw, -1), (hw, h - 3), (1, h), (-1, h), (-hw, h - 3)]
     k = cq.Workplane('YZ').workplane(offset=r0).polyline(sec).close().extrude(r1 - r0)
@@ -223,11 +244,19 @@ def funnel_void():
     return revolve([(0, -1), (m + 1, -1), (m, 0), (b, m - b), (b, P['top_z0'] + 1), (0, P['top_z0'] + 1)])
 
 
+def channel_section():
+    """锁舌滑槽截面（切向 y × 高度 z）：竖壁 + 45° 斜顶 + 窄平顶。喇叭口朝下打印时滑槽顶不用支撑。"""
+    zc = P['bolt_z0'] - 0.3
+    cw = P['bolt_w'] / 2 + P['clr']
+    zf, yf = P['roof_flat'], P['roof_y']
+    zw = zf - (cw - yf)
+    return [(-cw, zc), (cw, zc), (cw, zw), (yf, zf), (-yf, zf), (-cw, zw)]
+
+
 def housing():
-    """壳体：导向喇叭 + 喉部 + 3 条锁舌滑槽 + 拨销槽 + 凸轮环轴颈 + 围挡 + 舵机舱 + 螺柱。喇叭口朝下打印，45° 内壁无需支撑。"""
+    """壳体：导向喇叭 + 喉部 + 3 条锁舌滑槽 + 拨销槽 + 凸轮环轴颈 + 围挡 + 舵机舱 + 螺柱。喇叭口朝下打印，45° 内壁、滑槽斜顶都不用支撑。"""
     m, rim, b, R, Rf = P['mouth_r'], P['rim_r'], P['bore_r'], P['body_r'], P['flange_r']
     zc = P['bolt_z0'] - 0.3          # 滑槽底
-    zch = zc + P['bolt_h'] + 0.6     # 滑槽顶
     zt = P['ring_z0'] - 0.3          # 壳体顶面（凸轮环坐在上面）
     prof = [(m, 0), (rim, 0), (rim, 3), (R, 3 + rim - R), (R, zc), (Rf, zc + Rf - R), (Rf, P['top_z0']),
             (Rf - P['skirt_t'], P['top_z0']), (Rf - P['skirt_t'], zt), (P['hub_r'], zt), (P['hub_r'], P['ring_z1']),
@@ -243,49 +272,65 @@ def housing():
     for az in P['boss_az']:  # M3 热熔螺母孔 Ø4.0 深 7
         x, y = polar(P['boss_r'], az)
         h = h.cut(cyl(x, y, 2.0, P['top_z0'] - 7, P['top_z0'] + 1))
+    sec = channel_section()
     for az in BOLT_AZ:
         r_in, r_out = b - 1, 50.0
-        ch = cq.Workplane('XY').workplane(offset=zc).center((r_in + r_out) / 2, 0).rect(r_out - r_in, P['bolt_w'] + 2 * P['clr']).extrude(zch - zc)
+        ch = cq.Workplane('YZ').workplane(offset=r_in).polyline(sec).close().extrude(r_out - r_in)
         h = h.cut(rot_z(ch, az))
         r_lo = P['nose_ext'] + P['pin_s'] - P['pin_d'] / 2 - 0.4
         r_hi = P['nose_ret'] + P['pin_s'] + P['pin_d'] / 2 + 0.4
-        slot = cq.Workplane('XY').workplane(offset=zch - 0.1).center((r_lo + r_hi) / 2, 0).rect(r_hi - r_lo, P['pin_d'] + 0.5).extrude(zt - zch + 0.2)
+        z_s = P['roof_flat'] - 0.1
+        # 拨销槽和滑槽平顶一样宽（4.5）：槽边正好落在 45° 斜顶上，没有悬空的窄边
+        slot = cq.Workplane('XY').workplane(offset=z_s).center((r_lo + r_hi) / 2, 0).rect(r_hi - r_lo, 2 * P['roof_y']).extrude(zt - z_s + 0.2)
         h = h.cut(rot_z(slot, az))
-        seat = cq.Workplane('YZ').workplane(offset=r_out - 1).center(0, zc + 0.3 + P['bolt_h'] / 2).circle(P['spring_d'] / 2).extrude(2.0)
+        seat = cq.Workplane('YZ').workplane(offset=r_out - 1).polyline(teardrop(0, zc + 0.3 + P['bolt_h'] / 2, P['spring_d'] / 2)).close().extrude(2.0)
         h = h.cut(rot_z(seat, az))
-    # 舵机舱：机身、安装耳、小齿轮让位、走线
-    a, L, w = P['servo_axis_off'], P['servo_len'], P['servo_w']
-    e = P['servo_ear_len']
-    h = h.cut(servo_box(-a - 0.6, L - a + 0.6, -w / 2 - 0.6, w / 2 + 0.6, CASE_BOT - 2, P['top_z0'] + 1))
-    h = h.cut(servo_box(-a - e - 0.6, L - a + e + 0.6, -w / 2 - 0.6, w / 2 + 0.6, SHELF, P['top_z0'] + 1))
+    # 舵机舱（RDS3218 没有安装耳）：舵机坐在舱底，下端 Ø13 凸台插进定位孔（定位输出轴），四周留 0.3 间隙防转，
+    # 顶板下的压柱压住机壳顶面；输出轴一端留 10.5 mm 给出线护套和弯线，线沿舵机内侧的缝走到小齿轮外面再竖直往上
+    a, L, w, c = P['servo_axis_off'], P['servo_len'], P['servo_w'], P['servo_clr']
+    top = P['top_z0'] + 1
     o, _, _ = servo_frame()
-    h = h.cut(cyl(o[0], o[1], P['pin_rp'] + P['gear_m'] + 1.5, P['pinion_z0'] - 1.3, P['top_z0'] + 1))
-    xc = L - a + e + 0.9                                       # 走线竖槽（舵机远端）
-    h = h.cut(servo_box(xc, xc + 3.0, -4, 4, CASE_BOT - 2, P['top_z0'] + 1))
-    h = h.cut(servo_box(L - a, xc + 1, -4, 4, CASE_BOT - 2, CASE_BOT + 6))
-    xm = L / 2 - a                                             # 安装耳孔：M3 自攻（Ø2.8 深 10）
-    for dx in (-P['servo_hole_dx'] / 2, P['servo_hole_dx'] / 2):
-        for dy in (-P['servo_hole_dy'] / 2, P['servo_hole_dy'] / 2):
-            x, y = servo_xy(xm + dx, dy)
-            h = h.cut(cyl(x, y, 1.4, SHELF - 10, SHELF + 1))
-    # 喇叭口下沿的防转键缺口（带 45° 导入）
+    h = h.cut(servo_box(-a - c, L - a + c, -w / 2 - c, w / 2 + c, CASE_BOT, top))                   # 机身
+    h = h.cut(cyl(o[0], o[1], P['servo_boss_d'] / 2 + 0.2, CASE_BOT - P['servo_boss_h'] - 0.3, CASE_BOT + 0.1))  # 下凸台定位孔 Ø13.4
+    h = h.cut(cyl(o[0], o[1], P['servo_rear_d'] / 2 + 0.5, REAR_END - 0.5, CASE_BOT))              # 后轴让位 Ø7
+    gw, gh = P['grommet'][:2]
+    zf = GROMMET_Z - gh / 2 - P['cable_floor']
+    h = h.cut(servo_box(-a - P['cable_bay'], -a + 0.1, GAP_Y, gw / 2 + 0.6, zf, top))               # 出线弯折区
+    h = h.cut(servo_box(-a - 0.1, P['cable_rise'][1] + 0.5, GAP_Y, -w / 2 - c + 0.1, zf, top))    # 内侧走线缝
+    h = h.cut(cyl(o[0], o[1], P['pin_rp'] + P['gear_m'] + 1.5, P['pinion_z0'] - 1.3, top))          # 小齿轮让位
+    # 喇叭口下沿的防转键缺口（带 45° 导入，顶部 45° 尖顶）
     for az in P['key_az']:
-        h = h.cut(key_solid(az, grow=0.4, flare=4.0, r_in=P['key_r'][0] - 0.8, r_out=rim + 2, h=P['key_h'] + 0.6))
+        h = h.cut(key_solid(az, grow=0.4, flare=4.0, r_in=P['key_r'][0] - 0.8, r_out=rim + 2, h=P['key_h'] + 0.4))
     return h
+
+
+def teardrop(cx, cy, r, n=36):
+    """水滴形孔截面（尖朝 +y）：横放打印的孔顶是 45° 尖顶，不会塌。返回点列。"""
+    pts = [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in
+           (math.radians(135 + 270 * i / n) for i in range(n + 1))]     # 从 135° 顺着绕到 45°（不含顶部 90° 扇形）
+    return pts + [(cx, cy + r * math.sqrt(2))]
 
 
 def bolt():
     """锁舌（局部坐标：x = 离鼻尖的径向距离，z = 离底面高度，宽度方向居中）。
-    鼻端下方 45° 倒角（被顶开），鼻端顶部是与蘑菇头下表面相同的 15° 内凹锥面（面接触），竖直拨销孔，尾部弹簧孔。"""
+    鼻端下方 45° 倒角（被顶开），鼻端顶部是与蘑菇头下表面相同的 15° 内凹锥面（面接触），竖直拨销孔，尾部弹簧孔。
+    侧放打印（+y 朝上）：拨销孔、弹簧孔都是横孔，做成尖朝 +y 的水滴形；上面两条长边 45° 倒角，配壳体滑槽的 45° 斜顶。"""
     L, H, w = P['bolt_len'], P['bolt_h'], P['bolt_w']
     prof = [(P['bevel'], 0), (L, 0), (L, H), (0, H), (0, P['bevel'])]
     b = cq.Workplane('XZ').polyline(prof).close().extrude(w / 2, both=True)
     big = 90.0
     cone = revolve([(0, Z_H0), (big, Z_H0 + big * TAN), (big, Z_H0 + big * TAN + 40), (0, Z_H0 + big * TAN + 40)])
     b = b.cut(cone.translate((-P['nose_seat'], 0, -P['bolt_z0'])))
-    z0 = H - P['pin_hole_depth']
-    b = b.cut(cyl(P['pin_s'], 0, P['pin_d'] / 2 - 0.05, z0 if z0 > 0 else -1, H + 1))   # Ø2.9：Ø3 销压入；贯穿孔，销底与锁舌底面齐平
-    b = b.cut(cq.Workplane('YZ').workplane(offset=L - P['spring_depth']).center(0, H / 2).circle(P['spring_d'] / 2).extrude(P['spring_depth'] + 1))
+    # 顶边倒角：与滑槽 45° 斜顶保持 clr 的法向间隙
+    k = P['roof_flat'] + P['roof_y'] - P['clr'] * math.sqrt(2) - P['bolt_z0']   # 倒角面 z = k − |y|
+    for s in (1, -1):
+        tri = [(s * (k - H - 1), H + 1), (s * (w / 2 + 1), H + 1), (s * (w / 2 + 1), k - (w / 2 + 1))]
+        b = b.cut(cq.Workplane('YZ').workplane(offset=-1).polyline(tri).close().extrude(L + 2))
+    # 拨销孔：Ø3.2 水滴形盲孔，从顶面往下 9 mm，底留 1 mm（销压到底就是正确高度）
+    b = b.cut(prism(teardrop(P['pin_s'], 0, P['pin_hole_d'] / 2), H - P['pin_hole_depth'], H + 1))
+    # 弹簧孔：Ø7 水滴形，从尾端往里 10 mm
+    sp = [(q, p + H / 2) for p, q in teardrop(0, 0, P['spring_d'] / 2)]   # YZ 工作面坐标 (y, z)，尖朝 +y
+    b = b.cut(cq.Workplane('YZ').workplane(offset=L - P['spring_depth']).polyline(sp).close().extrude(P['spring_depth'] + 1))
     return b
 
 
@@ -335,14 +380,14 @@ def cam_ring():
 
 
 def pinion():
-    """舵机小齿轮（24 齿）：底面凹槽套住舵机自带的圆盘舵盘，用舵盘螺丝固定（4 个 Ø1.8 引孔，按舵盘孔位配钻）。"""
+    """舵机小齿轮（24 齿）：底面 Ø20.5 凹槽套住 Ø20 金属圆盘舵盘，4 颗 M3 螺丝从上面穿过 Ø3.5 孔拧进舵盘的螺纹孔（Ø14 圆上）。
+    中心 Ø7 孔让开舵盘中心那颗固定螺丝的头。"""
     wp = prism(gear_outline(P['gear_m'], P['gear_Np']), 0, P['pinion_t'])
-    wp = wp.cut(cyl(0, 0, P['horn_d'] / 2 + 0.3, -1, P['horn_recess']))
-    wp = wp.cut(cyl(0, 0, 1.7, -1, P['pinion_t'] + 1))
-    wp = wp.cut(cyl(0, 0, 3.0, P['pinion_t'] - 2.0, P['pinion_t'] + 1))
+    wp = wp.cut(cyl(0, 0, P['horn_d'] / 2 + 0.25, -1, P['horn_recess']))
+    wp = wp.cut(cyl(0, 0, 3.5, -1, P['pinion_t'] + 1))
     for k in range(4):
-        x, y = polar(8.0, 45 + 90 * k)
-        wp = wp.cut(cyl(x, y, 0.9, -1, P['pinion_t'] + 1))
+        x, y = polar(P['horn_pcd'] / 2, 90 * k)
+        wp = wp.cut(cyl(x, y, 1.75, -1, P['pinion_t'] + 1))
     return wp
 
 
@@ -361,21 +406,63 @@ def top_plate():
         tp = tp.cut(cyl(x, y, 3.25, z0 + t - 3.4, z0 + t + 1))
     for x, y in [(40, 40), (-40, 40), (-40, -40), (40, -40)]:  # 接无人机：M4 热熔螺母（Ø5.6 深 8，从上面压入）
         tp = tp.cut(cyl(x, y, 2.8, z0 + t - 8, z0 + t + 1))
-    xc = P['servo_len'] - P['servo_axis_off'] + P['servo_ear_len'] + 0.9
-    tp = tp.cut(servo_box(xc - 0.3, xc + 3.3, -4.3, 4.3, z0 - 1, z0 + t + 1))                                # 舵机线出口
+    o, _, _ = servo_frame()
+    tp = tp.cut(cyl(o[0], o[1], 10.5, z0 - 1, z0 + 3.4))                 # 小齿轮上 4 颗 M3 螺丝头的让位（随小齿轮转动）
+    x0, x1 = P['cable_rise']
+    hl, hw = P['cable_hole']
+    xc, yc = x0 + 3.5, GAP_Y + 0.6                                           # 孔中心：竖直走线段内侧
+    tp = tp.cut(servo_box(xc - hl / 2, xc + hl / 2, yc - hw / 2, yc + hw / 2, z0 - 1, z0 + t + 1))   # 走线孔 11×6：插头能穿过
+    hx0, hx1, hy0, hy1 = P['hold_down']
+    tp = tp.union(servo_box(hx0, hx1, hy0, hy1, CASE_TOP + 0.5, z0 + 0.5))   # 压柱：底面离舵机顶 0.5，贴 1 mm 泡棉压紧
     return tp
 
 
 # ———————————— 预览用的非打印件 ————————————
+SERVO_BAND = (9.8, 27.6)   # RDS3218 红色铝合金中壳的上下界（离机壳底），上下是黑色塑料盖（按厂家 STEP）
+
+
 def dummy_servo():
-    a, L, w, e = P['servo_axis_off'], P['servo_len'], P['servo_w'], P['servo_ear_len']
-    s = servo_box(-a, L - a, -w / 2, w / 2, CASE_BOT, CASE_TOP)
-    s = s.union(servo_box(-a - e, L - a + e, -w / 2, w / 2, SHELF, SHELF + P['servo_ear_t']))
+    """RDS3218 黑色部分：上下盖、两端凸台、输出花键、后轴、出线护套"""
+    a, L, w = P['servo_axis_off'], P['servo_len'], P['servo_w']
     o, _, _ = servo_frame()
+    s = servo_box(-a, L - a, -w / 2, w / 2, CASE_BOT, CASE_BOT + SERVO_BAND[0])
+    s = s.union(servo_box(-a, L - a, -w / 2, w / 2, CASE_BOT + SERVO_BAND[1], CASE_TOP))
+    br = P['servo_boss_d'] / 2
+    s = s.union(cyl(o[0], o[1], br, CASE_TOP, CASE_TOP + P['servo_boss_h']))
     s = s.union(cyl(o[0], o[1], 3.0, CASE_TOP, SPLINE_END))
-    s = s.union(cyl(o[0], o[1], 5.5, CASE_TOP + 0.5, HORN_TOP - P['horn_t']))
-    s = s.union(cyl(o[0], o[1], P['horn_d'] / 2, HORN_TOP - P['horn_t'], HORN_TOP))
+    s = s.union(cyl(o[0], o[1], br, CASE_BOT - P['servo_boss_h'], CASE_BOT))
+    s = s.union(cyl(o[0], o[1], P['servo_rear_d'] / 2, REAR_END, CASE_BOT))
+    gw, gh, gl, _ = P['grommet']
+    s = s.union(servo_box(-a - gl, -a, -gw / 2, gw / 2, GROMMET_Z - gh / 2, GROMMET_Z + gh / 2))
     return s
+
+
+def dummy_servo_case():
+    a, L, w = P['servo_axis_off'], P['servo_len'], P['servo_w']
+    return servo_box(-a, L - a, -w / 2, w / 2, CASE_BOT + SERVO_BAND[0], CASE_BOT + SERVO_BAND[1])
+
+
+def dummy_horn():
+    o, _, _ = servo_frame()
+    h = cyl(o[0], o[1], P['horn_hub_d'] / 2, HORN_BOT, HORN_TOP - P['horn_t'])
+    h = h.union(cyl(o[0], o[1], P['horn_d'] / 2, HORN_TOP - P['horn_t'], HORN_TOP))
+    h = h.cut(cyl(o[0], o[1], 3.0, HORN_BOT - 1, SPLINE_END))                 # 花键孔（套在输出花键上）
+    return h.cut(cyl(o[0], o[1], 1.6, SPLINE_END - 0.01, HORN_TOP + 1))       # 中心隔板上的螺丝孔
+
+
+def dummy_cable():
+    """舵机线示意（三芯扁线 4×1.4）：出护套 → 在弯折区拐向内侧 → 沿内侧缝走到小齿轮外面 → 竖直往上穿出顶板"""
+    a, cw, ct = P['servo_axis_off'], P['cable_w'], P['cable_t']
+    gl = P['grommet'][2]
+    yc = GAP_Y + P['cable_gap'] / 2                  # 走线缝中线
+    xb = -a - P['cable_bend'] + ct / 2 + 0.3         # 弯折区里竖着走的那一段（离端面 ≈ 8 mm）
+    x0, x1 = P['cable_rise']
+    zg = GROMMET_Z
+    c = servo_box(xb - ct / 2, -a - gl, -cw / 2, cw / 2, zg - ct / 2, zg + ct / 2)                 # 出护套，扁平朝前
+    c = c.union(servo_box(xb - ct / 2, xb + ct / 2, yc - ct / 2, cw / 2, zg - cw / 2, zg + cw / 2))   # 拐弯，沿端面走向内侧
+    c = c.union(servo_box(xb - ct / 2, x1, yc - ct / 2, yc + ct / 2, zg - cw / 2, zg + cw / 2))      # 沿内侧缝
+    c = c.union(servo_box(x0, x1, yc - ct / 2, yc + ct / 2, zg - cw / 2, P['top_z0'] + P['top_t'] + 6))  # 竖直往上出顶板
+    return c
 
 
 def dummy_m6():
@@ -388,7 +475,10 @@ def dummy_m6():
 
 
 def dummy_pin():
-    return cyl(0, 0, P['pin_d'] / 2, 0, P['pin_len'])
+    """M3×18 圆头圆柱销：平头（带倒角）朝下压到孔底，半球圆头朝上插进凸轮环"""
+    r, L, d = P['pin_d'] / 2, P['pin_len'], P['pin_dome']
+    p = cyl(0, 0, r, 0, L - d)
+    return p.union(cq.Workplane('XY').sphere(r).translate((0, 0, L - d)).intersect(cyl(0, 0, r, L - d, L)))
 
 
 def dummy_spring(length):
@@ -421,7 +511,8 @@ def placed(parts, state):
         out[f'pin_{i}'] = rot_z(pin, az)
         tail = st['nose'] + P['bolt_len'] - P['spring_depth']
         out[f'spring_{i}'] = rot_z(dummy_spring(51.0 - tail).translate((tail, 0, P['bolt_z0'] + P['bolt_h'] / 2)), az)
-    out['servo'] = parts['_servo']
+    for k in ('servo', 'servo_case', 'horn', 'cable'):
+        out[k] = parts['_' + k]
     if st['peg_dz'] is not None:
         dz = st['peg_dz']
         out['passive_base'] = parts['passive_base'].translate((0, 0, dz))
@@ -434,23 +525,25 @@ def build_parts():
     return {
         'passive_base': passive_base(), 'passive_head': passive_head(), 'housing': housing(),
         'latch_bolt': bolt(), 'cam_ring': cam_ring(), 'pinion': pinion(), 'top_plate': top_plate(),
-        '_servo': dummy_servo(), '_m6': dummy_m6(), '_pin': dummy_pin(),
+        '_servo': dummy_servo(), '_servo_case': dummy_servo_case(), '_horn': dummy_horn(), '_cable': dummy_cable(),
+        '_m6': dummy_m6(), '_pin': dummy_pin(),
     }
 
 
 PRINT = {  # 打印件：数量、建议打印朝向、建议材料
-    'housing': (1, '喇叭口朝下贴床；45° 内壁、法兰下 45° 斜面都不用支撑', 'PETG'),
+    'housing': (1, '喇叭口朝下贴床；45° 内壁、法兰下 45° 斜面、锁舌滑槽 45° 斜顶都不用支撑', 'PETG'),
     'top_plate': (1, '上表面朝下贴床', 'PETG'),
     'cam_ring': (1, '平放', 'PETG'),
     'pinion': (1, '平放，舵盘凹槽朝上', 'PETG / PA'),
-    'latch_bolt': (3, '侧放（12 mm 宽度方向竖直），层纹平行于受力面', 'PETG / PA-CF'),
+    'latch_bolt': (3, '侧放（12 mm 宽度方向竖直），层纹平行于受力面；销孔、弹簧孔是水滴形，不用支撑', 'PETG / PA-CF'),
     'passive_base': (1, '底面贴床，立柱朝上', 'PETG'),
     'passive_head': (1, '倒放：顶面贴床', 'PETG / PA-CF'),
 }
 COLORS = {'housing': (0.92, 0.91, 0.89), 'top_plate': (0.92, 0.91, 0.89), 'cam_ring': (0.95, 0.42, 0.12),
           'pinion': (0.95, 0.42, 0.12), 'latch_bolt': (0.16, 0.16, 0.18), 'passive_base': (0.92, 0.91, 0.89),
           'passive_head': (0.16, 0.16, 0.18), 'pin': (0.7, 0.72, 0.75), 'spring': (0.7, 0.72, 0.75),
-          'servo': (0.1, 0.1, 0.12), 'm6': (0.7, 0.72, 0.75)}
+          'servo_case': (0.78, 0.12, 0.10), 'servo': (0.1, 0.1, 0.12), 'horn': (0.80, 0.81, 0.83),
+          'cable': (0.55, 0.36, 0.18), 'm6': (0.7, 0.72, 0.75)}
 
 
 def color_key(name):
@@ -513,7 +606,7 @@ def export(outdir):
             manifest[name] = color_key(name)
         with open(os.path.join(d, 'manifest.json'), 'w') as f:
             json.dump(manifest, f)
-    info = dict(params=P, z=dict(tip=Z_TIP, neck=Z_NECK, head_edge=Z_HEAD_EDGE, shelf=SHELF, case_bot=CASE_BOT),
+    info = dict(params=P, z=dict(tip=Z_TIP, neck=Z_NECK, head_edge=Z_HEAD_EDGE, case_top=CASE_TOP, case_bot=CASE_BOT, horn_top=HORN_TOP),
                 states=STATES, stats=stats, colors=COLORS)
     with open(os.path.join(outdir, 'build', 'parts.json'), 'w', encoding='utf-8') as f:
         json.dump(info, f, ensure_ascii=False, indent=1)
@@ -528,4 +621,4 @@ if __name__ == '__main__':
         print(f'{k:14s} {v}')
         tot += v['mass_g'] * v['qty']
     print(f'打印件总质量约 {tot:.0f} g')
-    print(f'Z_TIP={Z_TIP:.2f} Z_NECK={Z_NECK:.2f} Z_HEAD_EDGE={Z_HEAD_EDGE:.2f} SHELF={SHELF:.2f} CASE_BOT={CASE_BOT:.2f}')
+    print(f'Z_TIP={Z_TIP:.2f} Z_NECK={Z_NECK:.2f} Z_HEAD_EDGE={Z_HEAD_EDGE:.2f} CASE_TOP={CASE_TOP:.2f} CASE_BOT={CASE_BOT:.2f} HORN_TOP={HORN_TOP:.2f}')

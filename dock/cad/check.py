@@ -4,8 +4,8 @@ import itertools, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import udi1
 
-# 允许的重叠：压入配合 / 贴合面（数值误差）
-EXPECTED = {('latch_bolt', 'pin'): '销压入锁舌（过盈 0.05）'}
+# 允许的重叠：压入配合 / 贴合面（数值误差）。拨销现在是 Ø3 销配 Ø3.2 孔的间隙配合，销底面贴孔底，不应有重叠
+EXPECTED = {}
 
 
 def base(name):
@@ -42,6 +42,7 @@ def run():
                     bad += 1
                 print(f'  {n1:14s} × {n2:14s} {v:8.2f} mm³{tag}')
     bad += sweep(parts)
+    bad += insert_sweep(parts)
     print(f'未预期的干涉：{bad} 处，用时 {time.time() - t0:.0f} s')
     return bad
 
@@ -115,6 +116,32 @@ def sweep(parts):
             bad += 1
             print(f'  θ={th:3d}°：齿轮干涉 {v:.2f} mm³  <<< 干涉')
     print(f'  最大重叠 {worst:.3f} mm³（舵机转角范围 {(P["th_open"] - P["th_lock"]) * P["gear_Nr"] / P["gear_Np"]:.0f}°）')
+    return bad
+
+
+def insert_sweep(parts, step=1.5):
+    """舵机装入过程：舵机连同舵盘和线（线已摆进弯折区和内侧缝），从上面竖直放进舵机舱，
+    检查与壳体、凸轮环都不干涉（装舵机时顶板、小齿轮还没装）"""
+    P = udi1.P
+    print('== 舵机装入（连舵盘和线，从上面竖直放入，顶板和小齿轮还没装） ==')
+    fixed = {'housing': parts['housing'],
+             'cam_ring': udi1.rot_z(parts['cam_ring'].translate((0, 0, P['ring_z0'])), P['th_ready'])}
+    mov = parts['_servo']
+    for k in ('_servo_case', '_horn', '_cable'):
+        mov = mov.union(parts[k])
+    lift = P['top_z0'] - udi1.REAR_END + 0.5      # 后轴下端高出壳体顶面为止
+    bad, worst, n, dz = 0, 0.0, 0, 0.0
+    while dz <= lift + 1e-9:
+        m = mov.translate((0, 0, dz))
+        for k, f in fixed.items():
+            v = overlap(m, f)
+            worst = max(worst, v)
+            if v > 0.05:
+                bad += 1
+                print(f'  抬高 {dz:5.1f} mm：舵机组件 × {k} {v:.2f} mm³  <<< 卡住')
+        n += 1
+        dz += step
+    print(f'  {n} 个位置（0 ~ {lift:.1f} mm，步长 {step}），最大重叠 {worst:.3f} mm³')
     return bad
 
 

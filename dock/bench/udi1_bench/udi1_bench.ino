@@ -2,6 +2,7 @@
 // 板子：Arduino Uno / Nano（Mega 也行），或者 STM32F103C8T6 最小系统板（Blue Pill）。
 //   只用 Arduino IDE 自带的 Servo、EEPROM 库；STM32 要装 STM32duino 支持包（dock/README.md 第 10.2 节）。
 //   STM32F103C8T6 也可以不装 Arduino IDE，直接烧 dock/bench/firmware/ 里编译好的固件。
+//   STM32 版的标定存在闪存 0x0800FC00（64 KB 芯片的最后一页），由同一文件夹的 build_opt.h 指定。
 //
 // 接线（Arduino / STM32F103C8T6）
 //   舵机信号线（黄/白）       → D9 / PA8

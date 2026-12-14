@@ -1,13 +1,16 @@
-// UDI-1 台架测试程序：不装无人机，用 Arduino 操作对接接口的舵机，并标定锁定、就绪、打开三个工位。
-// 板子：Arduino Uno / Nano（Mega 也行）。只用 Arduino IDE 自带的 Servo、EEPROM 库。
+// UDI-1 台架测试程序：不装无人机，用单片机操作对接接口的舵机，并标定锁定、就绪、打开三个工位。
+// 板子：Arduino Uno / Nano（Mega 也行），或者 STM32F103C8T6 最小系统板（Blue Pill）。
+//   只用 Arduino IDE 自带的 Servo、EEPROM 库；STM32 要装 STM32duino 支持包（dock/README.md 第 10.2 节）。
+//   STM32F103C8T6 也可以不装 Arduino IDE，直接烧 dock/bench/firmware/ 里编译好的固件。
 //
-// 接线
-//   舵机信号线（黄/白）       → D9
+// 接线（Arduino / STM32F103C8T6）
+//   舵机信号线（黄/白）       → D9 / PA8
 //   舵机电源（红 +、黑/棕 −） → 外接 6.0 V 电源（可调稳压电源，或 6 V 降压模块）
-//                               不要接 Arduino 的 5V 脚：电流不够，Arduino 会复位
-//   外接电源负极              → Arduino GND（必须共地）
-//   按键（可选）              → D2 锁定、D3 就绪、D4 打开，按键另一端接 GND
-//   到位开关（可选）          → 微动开关 COM 接 GND、NO 接 D5；蘑菇头顶到开关时 D5 为低电平
+//                               不要接板子的 5V 脚：电流不够，板子会复位
+//   外接电源负极              → 板子 GND（必须共地）
+//   按键（可选）              → 锁定 D2 / PB12、就绪 D3 / PB13、打开 D4 / PB14，按键另一端接 GND
+//   到位开关（可选）          → 微动开关 COM 接 GND、NO 接 D5 / PB15；蘑菇头顶到开关时为低电平
+//   串口（只有 STM32 要接）   → USB 转串口模块（CH340 等）：TXD 接 PA10、RXD 接 PA9、GND 接 GND
 //
 // 用法：串口监视器选 115200 波特，输入 h 看命令。第一次用要先标定（dock/README.md 第 10.3 节）。
 // 标定以前只能用 + / - 或直接输入脉宽来转，l、o 不能用：舵机转向和小齿轮装的位置都还不知道，
@@ -16,9 +19,18 @@
 #include <Servo.h>
 #include <EEPROM.h>
 
+#if defined(ARDUINO_ARCH_STM32)
+// STM32F103C8T6 最小系统板（Blue Pill）。串口用 USART1（PA9 发、PA10 收），接 USB 转串口模块
+const uint8_t PIN_SERVO = PA8;
+const uint8_t PIN_KEY[3] = {PB12, PB13, PB14};  // 锁定、就绪、打开
+const uint8_t PIN_HEAD = PB15;                  // 到位开关
+const uint8_t LED_LIT = LOW;                    // 板载灯 PC13 低电平亮
+#else
 const uint8_t PIN_SERVO = 9;
 const uint8_t PIN_KEY[3] = {2, 3, 4};   // 锁定、就绪、打开
 const uint8_t PIN_HEAD = 5;             // 到位开关
+const uint8_t LED_LIT = HIGH;           // 板载灯高电平亮
+#endif
 const int US_MIN = 500, US_MAX = 2500;  // 允许输出的脉宽
 const int US_MID = 1500;                // 装小齿轮时给的脉宽（凸轮环放在行程中间）
 const int STEP_US = 5, STEP_MS = 5;     // 慢速：每 5 ms 走 5 µs，约 1000 µs/秒
@@ -85,7 +97,42 @@ void computePos() {
   }
 }
 
-void updateLed() { digitalWrite(LED_BUILTIN, atPos == P_LOCK ? HIGH : LOW); }
+void updateLed() { digitalWrite(LED_BUILTIN, atPos == P_LOCK ? LED_LIT : !LED_LIT); }
+
+// 开始输出脉冲：先设好脉宽再 attach，第一个脉冲就是 us，不会先跳到 1500
+void attachServo(int us) {
+#if defined(ARDUINO_ARCH_STM32)
+  // STM32 的 Servo 库在 attach 时就按最后一个参数设脉宽（不给就是 1500），而且把小于 544 的数当成角度，所以至少给 544
+  servo.attach(PIN_SERVO, US_MIN, US_MAX, us < MIN_PULSE_WIDTH ? MIN_PULSE_WIDTH : us);
+#else
+  servo.writeMicroseconds(us);
+  servo.attach(PIN_SERVO, US_MIN, US_MAX);
+#endif
+  servo.writeMicroseconds(us);
+}
+
+// 停止输出脉冲
+void stopServo() {
+  servo.detach();
+  digitalWrite(PIN_SERVO, LOW);  // 正好在脉冲中间 detach 的话，引脚会停在高电平，这里拉低
+}
+
+// 把标定结果存起来（断电不丢）
+void saveCfg() {
+#if defined(ARDUINO_ARCH_STM32)
+  // STM32 用一页闪存模拟 EEPROM。EEPROM.put 每写一个字节就擦写一次整页，所以先写进缓冲区，最后只擦写一次。
+  // 擦写闪存的几十毫秒里 CPU 停住，舵机脉冲可能被拉得很长，所以先停掉脉冲，写完再接着输出
+  bool on = servo.attached();
+  if (on) stopServo();
+  eeprom_buffer_fill();
+  const uint8_t *b = (const uint8_t *)&cfg;
+  for (uint16_t i = 0; i < sizeof(cfg); i++) eeprom_buffered_write_byte(i, b[i]);
+  eeprom_buffer_flush();
+  if (on) attachServo(curUs);
+#else
+  EEPROM.put(0, cfg);
+#endif
+}
 
 // 限制指令范围：标定以前 500–2500 µs；标定以后离凸轮槽两头各留 1°
 int limitUs(int us) {
@@ -110,11 +157,7 @@ int limitUs(int us) {
 // 转到 us 微秒；p 是目标工位（-1 = 手动位置）；quiet 为真时不打印
 void goTo(int us, int8_t p, bool quiet) {
   us = limitUs(us);
-  if (!servo.attached()) {
-    servo.writeMicroseconds(curUs);  // 先写脉宽再 attach：第一个脉冲就是当前值，不会先跳到 1500
-    servo.attach(PIN_SERVO, US_MIN, US_MAX);
-    servo.writeMicroseconds(curUs);
-  }
+  if (!servo.attached()) attachServo(curUs);
   if (slow) {
     while (curUs != us) {
       curUs += constrain(us - curUs, -STEP_US, STEP_US);
@@ -184,7 +227,7 @@ void recordEnd(uint8_t e) {
     Serial.println(F(" µs，不像走完了全程（正常约 950 或 1420 µs），已作废，请重新标定"));
     cfg.saved = 0;
   }
-  EEPROM.put(0, cfg);
+  saveCfg();
   computePos();
   if (!calibrated()) {
     goTo(curUs + (curUs < US_MID ? BACKOFF_US : -BACKOFF_US), -1, true);  // 往行程中间退一点，不再顶着
@@ -202,7 +245,7 @@ void recordEnd(uint8_t e) {
 
 void clearCal() {
   cfg.saved = 0;
-  EEPROM.put(0, cfg);
+  saveCfg();
   computePos();
   autoLock = false;
   Serial.println(F("已清除标定，可以转到两头重新标定（电源先限流 1 A）"));
@@ -444,7 +487,7 @@ void runLine() {
     case 't': captureLoop(); break;
     case 'c': cycleTest(atol(buf + 1)); break;
     case 'x':
-      servo.detach();
+      stopServo();
       atPos = -1;
       updateLed();
       Serial.println(F("已停止输出脉冲。数字舵机停了信号不一定松劲，断电保持试验请直接断开舵机电源"));
@@ -479,9 +522,7 @@ void setup() {
   // 上电位置：标定过就到锁定，否则到 1500 µs（就绪）。打开串口监视器会让 Arduino 复位，也会回到这里
   atPos = calibrated() ? P_LOCK : P_READY;
   curUs = posUs[atPos];
-  servo.writeMicroseconds(curUs);  // 先写再 attach，上电第一个脉冲就是这个位置
-  servo.attach(PIN_SERVO, US_MIN, US_MAX);
-  servo.writeMicroseconds(curUs);
+  attachServo(curUs);  // 上电第一个脉冲就是这个位置
   updateLed();
   Serial.println();
   Serial.println(F("UDI-1 台架测试程序"));

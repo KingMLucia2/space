@@ -165,6 +165,22 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
   - 第三版音轨另存为 `audio/v3c_*`（第三版成片继续用），第四版音轨按新时间轴重排。
 - 暂定名称“六合”、口号“上天入地，不放弃每一个生命”，用户尚未确认。
 
+## 开发环境与交接（2026-12-14）
+
+- 从 2026-12-14 起，项目由用户电脑上的本地 Claude Code 会话全面接管。之前的云端会话不再改仓库；开工前先 `git pull`。
+- 仓库：GitHub `KingMLucia2/space`。到目前为止的全部工作都在分支 `claude/hexapod-drone-collaboration-e51j8n` 上，`main` 只有初始提交，还没合并；什么时候合并由用户决定。
+- 不在仓库里的东西：
+  - 宣传片成片、渲染帧、音频中间文件（`promo/out/` 等，被 `.gitignore` 忽略）。成片之前已发给用户；要重做就按 `promo/README.md` 重新渲染。
+  - 片尾名单 `promo/v2/credits.local.json` 只存在原来的云端环境里，已经丢失。重新渲染片尾之前，要请用户再提供一次名单（导演马骏龙以外的成员署名）。
+  - 云端会话的临时验证脚本没有提交，需要时重写：壁厚检查、悬空/桥接对比、PrusaSlicer 切片校验（逐件位置、用料、分零件设置）。
+  - 本地会话做的 Windows 图形化调试台 `UDI1调试台.exe` 在用户电脑上。源码应放进仓库（例如 `dock/bench/gui/`），exe 不提交。
+- 工具按需安装，装之前先问用户：
+  - CAD（`dock/cad/`）：Python 3.10–3.13，`pip install -r dock/cad/requirements.txt`。`render.mjs` 要先在 `promo/` 下 `npm install`（three），还要 Playwright 和 Chromium。重新生成的顺序见上面“改尺寸就改 `udi1.py` 里的 `P`”。
+  - 切片验证（可选）：PrusaSlicer 2.7.2 命令行。拓竹工作室只能手动操作，参数见 `dock/README.md` 第 7.1 节。
+  - 台架固件：arduino-cli 或 Arduino IDE。Arduino 版装 `arduino:avr` 和 Servo 库；STM32 版装 `STMicroelectronics:stm32` 3.1.0（附加开发板网址 `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`）。编译命令和固件位置见 `dock/README.md` 第 13 节。烧录用 STM32_Programmer_CLI（用户电脑已装）。
+  - 台架程序的电脑模拟：`bash dock/bench/sim/run.sh`，需要 bash 和 g++（Windows 上用 Git Bash 加 MinGW，或者 WSL）。改了 `udi1_bench.ino` 要重跑。
+  - 宣传片：见 `promo/README.md`（Node、Playwright/Chromium、Python、ffmpeg、微软神经网络语音）。
+
 ## 约定
 
 - 构想有补充或变更时，同步更新本文件。

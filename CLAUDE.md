@@ -73,7 +73,7 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
     - 舵机转向和参考相反（锁定在大的一侧）。两头：锁定 1540、打开 580 µs，相距 960 µs（设计 948）；工位：锁定 1480、就绪 1140、打开 640 µs。整体偏小约 450 µs（约 4 个齿），装小齿轮时凸轮环不在中间；打开位 640 µs 在飞控默认的 988–2012 µs 之外。
     - 第一次锁定一头记在 1650 µs，清除重测是 1540，差约一个齿（270° 舵机每齿约 112 µs）。原因没查清：可能顶到硬挡后又加了指令，也可能没装顶板时跳了齿。
     - 打开：三个锁舌全缩进喉部壁；就绪：能推回、自己弹出；锁定：到位，但推回量没测。全速 c20 顺畅、舵机不烫；第二次 c20 用户中途喊停，原因没说。
-    - 本地会话另做了 Windows 图形化调试台 `UDI1调试台.exe`，在用户电脑上，不在仓库里。
+    - 本地会话另做了 Windows 图形化调试台，源码在 `dock/bench/gui/`（C# WinForms，用 Windows 自带的 .NET Framework 4 `csc.exe` 编译，`build.bat` 生成 `UDI1调试台.exe`，exe 不提交）。只验证过连接和状态解析，转动类按钮还没在真机上按过。
     - 下一步建议：问清喊停原因、查齿面并做记号查跳齿、测锁定推回量和用蘑菇头手动捕获；装顶板前重新对中小齿轮、换新固件重新标定（拨销一碰到尽头就记）；换 6 V 可限流电源或加电流表；装顶板后按 README 第 10.4 节做捕获、对位容差、静拉力。
 - 合并打印文件（2026-12-04 用户要求“将所有零件合成一个打印文件”），写在 `dock/README.md` 第 7.1 节：
   - `dock/stl/udi1_all_parts.3mf`：全部 9 件按打印朝向排在一盘，占地 281 × 276 mm，零件间距 ≥ 8 mm，需要 300 × 300 平台。另有同样排版的单个 STL `udi1_all_parts.stl`，排版图是 `dock/img/08_打印排版.png`。
@@ -173,7 +173,7 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
   - 宣传片成片、渲染帧、音频中间文件（`promo/out/` 等，被 `.gitignore` 忽略）。成片之前已发给用户；要重做就按 `promo/README.md` 重新渲染。
   - 片尾名单 `promo/v2/credits.local.json` 只存在原来的云端环境里，已经丢失。重新渲染片尾之前，要请用户再提供一次名单（导演马骏龙以外的成员署名）。
   - 云端会话的临时验证脚本没有提交，需要时重写：壁厚检查、悬空/桥接对比、PrusaSlicer 切片校验（逐件位置、用料、分零件设置）。
-  - 本地会话做的 Windows 图形化调试台 `UDI1调试台.exe` 在用户电脑上。源码应放进仓库（例如 `dock/bench/gui/`），exe 不提交。
+- 用户电脑（Windows 10 专业版，仓库在 `D:\26年大创\space`）上已有的工具：Git for Windows（2026-12-14 用 winget 装）；STM32_Programmer_CLI 在 `D:\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\`（不在默认的 C 盘路径）；ST-Link V2（固件 V2J37S7）；CH340 是 COM3。没有 Python（`python.exe` 只是应用商店占位程序）、没有 OpenOCD、没有 gh。串口操作用 PowerShell 的 `System.IO.Ports.SerialPort` 或 `dock/bench/gui/` 调试台。
 - 工具按需安装，装之前先问用户：
   - CAD（`dock/cad/`）：Python 3.10–3.13，`pip install -r dock/cad/requirements.txt`。`render.mjs` 要先在 `promo/` 下 `npm install`（three），还要 Playwright 和 Chromium。重新生成的顺序见上面“改尺寸就改 `udi1.py` 里的 `P`”。
   - 切片验证（可选）：PrusaSlicer 2.7.2 命令行。拓竹工作室只能手动操作，参数见 `dock/README.md` 第 7.1 节。

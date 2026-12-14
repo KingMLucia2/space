@@ -373,6 +373,7 @@ X1C 的平台是 256 × 256 mm，但有两处不能放零件：
 | --- | --- | --- |
 | **Arduino Uno / Nano + 台架程序（推荐）** | 标定和正式试验 | 程序是 `bench/udi1_bench/udi1_bench.ino`，用 Arduino IDE 上传，在串口监视器里输入命令（见下表）。脉宽精确到 1 µs，标定结果存在板子的 EEPROM 里；带慢速移动、按键、到位开关自动锁定、动作循环和捕获循环。Nano 兼容板几十元 |
 | **STM32F103C8T6 最小系统板 + 台架程序** | 标定和正式试验 | 同一个程序，功能和 Arduino 版一样。`bench/firmware/` 里有编译好的固件，用 ST-Link 烧进去就能用，不用装 Arduino IDE；串口要另接一个 USB 转串口模块（CH340 等）。接线和烧录见下面“用 STM32F103C8T6 最小系统板” |
+| **Windows 图形化调试台** | 配合上面两种板子用 | `bench/gui/`：在电脑上用按钮代替串口监视器，一键锁定 / 就绪 / 打开、停止（Esc）、微调、标定、循环，带行程示意条和串口日志。双击 `build.bat` 用系统自带的编译器生成 `UDI1调试台.exe`，不用装软件，用法见 `bench/gui/README.md` |
 | 数显舵机测试仪 | 快速看动作 | 选能显示脉宽的。常见的旋钮测试仪输出约 800–2200 µs，180° 舵机可能转不到凸轮槽两头，不能用来标定；标定以后用来看动作可以 |
 | 遥控器 + 接收机 | 最接近飞行时的用法 | 一个三段开关对应锁定、就绪、打开，在遥控器的输出设置里把三个档位调到标定出来的脉宽。EdgeTX 遥控器默认输出 988–2012 µs，打开“扩展行程”（Extended Limits）后可到 732–2268 µs；用 180° 舵机时需要打开 |
 
@@ -506,6 +507,7 @@ X1C 的平台是 256 × 256 mm，但有两处不能放零件：
 | `cad/render.mjs`、`cad/viewer.html` | 图 1–6 的 three.js 渲染 |
 | `bench/udi1_bench/udi1_bench.ino` | 台架测试程序（Arduino Uno / Nano，或 STM32F103C8T6）：操作舵机、标定三个工位、自动锁定、循环试验（第 10.2、10.3 节）。改了 `udi1.py` 的凸轮参数，要同步改程序开头的 `TH_END`、`TH_POS` |
 | `bench/firmware/` | 台架程序给 STM32F103C8T6（Blue Pill）编译好的固件，`.hex` 和 `.bin`（第 10.2 节）。改了程序要重新编译：`arduino-cli compile -b STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8 --output-dir 输出目录 bench/udi1_bench`，再把 `udi1_bench.ino.hex`、`.bin` 复制过来改名 |
+| `bench/gui/` | Windows 图形化调试台（C# WinForms）：通过串口操作台架程序。`build.bat` 用系统自带的 .NET Framework 编译器生成 `UDI1调试台.exe`（不提交），用法见 `bench/gui/README.md` |
 | `bench/sim/` | 台架程序的电脑模拟测试：模拟舵机、凸轮环和操作员，检查标定、限位、循环和自动锁定。改了程序以后运行 `bash bench/sim/run.sh`（需要 g++） |
 
 重新生成：

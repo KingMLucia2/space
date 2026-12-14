@@ -67,6 +67,9 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
     - 编好的固件在 `dock/bench/firmware/udi1_bench_stm32f103c8.hex/.bin`（Blue Pill，STM32duino 3.1.0，闪存 26 KB），用 ST-Link 经 STM32CubeProgrammer 烧录。README 第 10.2 节写了接线、烧录和串口监视器的用法。
     - 标定存在闪存 0x0800FC00，由 `dock/bench/udi1_bench/build_opt.h`（`-DFLASH_BASE_ADDRESS=0x0800FC00`）指定。STM32duino 默认按 128 KB 芯片放在 0x0801FC00，真只有 64 KB 的芯片存不进去；2026-12-14 改，换新固件要重新标定。
     - Renode 模拟器在会话里跑不起来（2 ms 模拟时间也卡住）。
+    - 2026-12-14 通读源码发现（都没有改，固件要改先问用户）：
+      - 慢速移动时 `goTo()` 在循环里一步步走到目标，途中不读串口和按键，所以慢速转动过程中发 `x` 或按“停止”，要等这一段走完（全程 960 µs 约 1 秒，最长约 2 秒）才生效；全速没有这个问题。
+      - 电脑模拟 `dock/bench/sim/` 只模拟 Arduino 的 EEPROM，STM32 版 `saveCfg()` 的缓冲区写入、整页擦写和停脉冲再恢复从没在模拟里跑过；唯一的验证是第一次台架标定（复位后 `p` 读回、SWD 读回闪存都对）。
   - 第一次台架标定（2026-12-14，用户在自己电脑上的本地 Claude Code 会话里完成，用的是存 0x0801FC00 的旧固件）：
     - 芯片丝印 C8T6，SWD 读到 Device ID 0x414（大容量），多半是兼容片；STM32_Programmer_CLI 烧录、校验通过。
     - 舵机电源是 5 V 稳压模块，不能限流，也没有电流表，没有电流数据。
@@ -175,6 +178,11 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
   - 片尾名单 `promo/v2/credits.local.json` 只存在原来的云端环境里，已经丢失。重新渲染片尾之前，要请用户再提供一次名单（导演马骏龙以外的成员署名）。
   - 云端会话的临时验证脚本没有提交，需要时重写：壁厚检查、悬空/桥接对比、PrusaSlicer 切片校验（逐件位置、用料、分零件设置）。
 - 用户电脑（Windows 10 专业版，仓库在 `D:\26年大创\space`）上已有的工具：Git for Windows（2026-12-14 用 winget 装）；STM32_Programmer_CLI 在 `D:\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\`（不在默认的 C 盘路径）；ST-Link V2（固件 V2J37S7）；CH340 是 COM3。没有 Python（`python.exe` 只是应用商店占位程序）、没有 OpenOCD、没有 gh。串口操作用 PowerShell 的 `System.IO.Ports.SerialPort` 或 `dock/bench/gui/` 调试台。
+- 原来在 Linux 云端环境写的脚本，在这台 Windows 电脑上要先改才能用（2026-12-14 通读时发现，还没改）：
+  - `dock/cad/cam_diagram.py`、`plate.py` 写死字体 `/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc`，找不到时用默认字体，图里中文会变方块；Windows 上要换成微软雅黑等。
+  - `dock/cad/render.mjs`：找不到 playwright 时退到 `/opt/node-tools/node_modules/playwright`；用 `new URL(import.meta.url).pathname` 求仓库根目录，Windows 上得到 `/D:/...`，要改成 `fileURLToPath`。
+  - `promo/audio/v3_narration.py` 写死云端代理证书 `/root/.ccr/ca-bundle.crt`，本机直连时去掉这一行。
+  - `dock/bench/sim/run.sh` 要 bash 和 g++（Git Bash 加 MinGW，或者 WSL）。
 - 工具按需安装，装之前先问用户：
   - CAD（`dock/cad/`）：Python 3.10–3.13，`pip install -r dock/cad/requirements.txt`。`render.mjs` 要先在 `promo/` 下 `npm install`（three），还要 Playwright 和 Chromium。重新生成的顺序见上面“改尺寸就改 `udi1.py` 里的 `P`”。
   - 切片验证（可选）：PrusaSlicer 2.7.2 命令行。拓竹工作室只能手动操作，参数见 `dock/README.md` 第 7.1 节。

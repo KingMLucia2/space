@@ -31,6 +31,18 @@
 - 慢速转动过程中按“停止”，台架程序要等这一段走完（最长约 2 秒）才处理；紧急时直接断开舵机电源。
 - 舵机转动前手指离开喉部和齿轮啮合处。出现吱吱响、卡住、发热，按“停止”或 Esc，然后断开舵机电源。数字舵机停了脉冲不一定松劲。
 
+## 命令行串口脚本
+
+`udi1_serial.ps1`：不开图形界面时用，发一条命令、读一段回复，按 UTF-8 显示。整条命令连同换行一次发出，默认 COM3、115200，读 1.5 秒。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File udi1_serial.ps1 -Cmd p
+powershell -NoProfile -ExecutionPolicy Bypass -File udi1_serial.ps1 -Cmd c20 -Wait 60
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& .\udi1_serial.ps1 -Cmd '-'"
+```
+
+单独的 `-` 用 `-File` 传会被当成参数、发不出去，要用最后一行的 `-Command` 写法。调试台连着串口时脚本打不开串口，反过来也一样。
+
 ## 已验证
 
 2026-12-14 在用户电脑（Windows 10，CH340 = COM3）上连接 STM32 台架板：连接、`p` 的解析、行程条显示正确。转动类按钮、停止、循环还没在真机上按过。

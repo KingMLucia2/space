@@ -177,6 +177,7 @@ Claude Code 在本仓库开启会话时会自动读取本文件，用来记住�
   - 宣传片成片、渲染帧、音频中间文件（`promo/out/` 等，被 `.gitignore` 忽略）。成片之前已发给用户；要重做就按 `promo/README.md` 重新渲染。
   - 片尾名单 `promo/v2/credits.local.json` 只存在原来的云端环境里，已经丢失。重新渲染片尾之前，要请用户再提供一次名单（导演马骏龙以外的成员署名）。
   - 云端会话的临时验证脚本没有提交，需要时重写：壁厚检查、悬空/桥接对比、PrusaSlicer 切片校验（逐件位置、用料、分零件设置）。
+- 仓库外的项目文件（2026-12-15 整理，都在 `D:\26年大创\`，不进 Git）：顶层 `README.md` 是项目总说明和文件夹地图；`打印\第1版_2026-12-04`、`打印\第2版_2026-12-07` 是用户用拓竹工作室切片的打印文件（原来的“马骏龙1.0/2.0”）；`台架\记录\` 是台架试验记录；`归档\` 里是 UDI-1 初版、没用上的 EIDE 空工程、台架初期的旧固件（板子上现在跑的就是它）和调试台副本，每个子文件夹有“说明.txt”。以后的试验记录放 `台架\记录\`，同时写进 `dock/README.md`。
 - 用户电脑（Windows 10 专业版，仓库在 `D:\26年大创\space`）上已有的工具：Git for Windows（2026-12-14 用 winget 装）；STM32_Programmer_CLI 在 `D:\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\`（不在默认的 C 盘路径）；ST-Link V2（固件 V2J37S7）；CH340 是 COM3。没有 Python（`python.exe` 只是应用商店占位程序）、没有 OpenOCD、没有 gh。串口操作用 PowerShell 的 `System.IO.Ports.SerialPort` 或 `dock/bench/gui/` 调试台。
 - 原来在 Linux 云端环境写的脚本，在这台 Windows 电脑上要先改才能用（2026-12-14 通读时发现，还没改）：
   - `dock/cad/cam_diagram.py`、`plate.py` 写死字体 `/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc`，找不到时用默认字体，图里中文会变方块；Windows 上要换成微软雅黑等。
